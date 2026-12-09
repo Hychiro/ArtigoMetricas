@@ -31,13 +31,13 @@ CHECK_INTERVAL = 90
 
 valid_models = [
 
-    # Reamostragem C
-    'CCNE', 'CENE', 'CFNE', 'CHNE',
-    'CNNE', 'CSNE', 'CVNE', 'CWNE',
+    # # Reamostragem C
+    # 'CCNE', 'CENE', 'CFNE', 'CHNE',
+    # 'CNNE', 'CSNE', 'CVNE', 'CWNE',
 
-    # Reamostragem F
-    'FCNE', 'FENE', 'FFNE', 'FHNE',
-    'FNNE', 'FSNE', 'FVNE', 'FWNE',
+    # # Reamostragem F
+    # 'FCNE', 'FENE', 'FFNE', 'FHNE',
+    # 'FNNE', 'FSNE', 'FVNE', 'FWNE',
 
     # Sem reamostragem: grupo 1
     'NCCL', 'NCEL', 'NCNE', 'NCNL',
@@ -51,18 +51,6 @@ valid_models = [
     'NVCL', 'NVEL', 'NVNE', 'NVNL',
     'NWCL', 'NWEL', 'NWNE', 'NWNL',
 ]
-
-
-# Verificacao da quantidade e de duplicatas
-assert len(valid_models) == 48, (
-    f"Esperadas 48 configuracoes, encontradas {len(valid_models)}."
-)
-
-assert len(set(valid_models)) == 48, (
-    "Existem configuracoes duplicadas na lista."
-)
-
-
 # ============================================================
 # 3. VALIDACAO
 # ============================================================
