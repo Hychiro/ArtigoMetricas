@@ -9,16 +9,23 @@ def get_minibatches(X, y, batchsize):
 
 
 def setup_tensors(X, y=None, device='cuda'):
-    if X.ndim != 3:
-        X = X.reshape(X.shape[0], X.shape[2], X.shape[3])
-    X_temp_tensor = torch.tensor(np.array(X).astype(np.float32)).to(dtype=torch.float32, device=device)
+
+    if X.ndim == 3:
+        X = X[:, np.newaxis, :, :]
+
+    X_temp_tensor = torch.tensor(
+        np.array(X).astype(np.float32)
+    ).to(dtype=torch.float32, device=device)
 
     if y is not None:
-        y_temp_tensor = torch.tensor(np.array(y).astype(np.int64)).to(dtype=torch.int64, device=device)
+        y_temp_tensor = torch.tensor(
+            np.array(y).astype(np.int64)
+        ).to(dtype=torch.int64, device=device)
     else:
         y_temp_tensor = None
 
     return X_temp_tensor, y_temp_tensor
+
 
 
 def setup_training_tensors(validation, X, y=None, device='cuda'):

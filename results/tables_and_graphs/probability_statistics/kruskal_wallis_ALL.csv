@@ -1,2 +1,4 @@
 dataset,test,statistic,p_value,alpha,significant
-2b,Kruskal-Wallis,21.0026030855467,4.586597788686545e-06,0.05,True
+2a,Kruskal-Wallis,5453.0360067988695,0.0,0.05,True
+2b,Kruskal-Wallis,11284.164215847215,0.0,0.05,True
+cbcic,Kruskal-Wallis,4226.417881541274,0.0,0.05,True

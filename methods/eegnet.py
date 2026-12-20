@@ -46,17 +46,18 @@ class Eegnet(SklearnStructure):
             device='cpu', validation=0, track=None, verbose=True):  # cpu
 
         pooling_kind_dict = {'avg': nn.AvgPool2d, 'max': nn.MaxPool2d}
-        X = X.reshape(X.shape[0], X.shape[2], X.shape[3])  # Reshape to (batch_size, n_channels, n_times)
-        n_channels = len(X[0])
-        n_times = len(X[0, 0])
+        # X = X.reshape(X.shape[0], X.shape[1], X.shape[2], X.shape[3])  # Reshape to (batch_size, n_channels, n_times)
+        n_bands = X.shape[1]
+        n_channels = X.shape[2]
+        n_times = X.shape[3]
         self.temporal_conv_size = n_times // 4 if self.temporal_conv_size == 'auto' else self.temporal_conv_size
 
         n_classes = len(np.unique(np.array(y)))
         self.n_features = n_times
 
         # Temporal Conv
-        self.rearrange = Rearrange('b c t -> b 1 c t')
-        self.conv1 = nn.Conv2d(1, self.n_convs[0], (1, self.temporal_conv_size), bias=False,
+        self.rearrange = Rearrange('b f c t -> b f c t')
+        self.conv1 = nn.Conv2d(n_bands, self.n_convs[0], (1, self.temporal_conv_size), bias=False,
                                padding=self.temporal_conv_padding)
         self.batch1 = nn.BatchNorm2d(self.n_convs[0])
 

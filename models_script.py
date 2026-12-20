@@ -18,11 +18,14 @@ from bciflow.modules.tf import (
 from bciflow.modules.tf.bandpass import chebyshevII
 from bciflow.modules.sf.csp import csp
 from bciflow.modules.fe.logpower import logpower
+from bciflow.modules.fs import MIBIF
 from bciflow.modules.analysis.metric_functions import kappa
 
 from methods.eegnet import Eegnet
 from methods.bandpass import bandpass_conv, filterbank_conv
-
+from methods.ea import ea
+from methods.stft import stft_transform
+from methods.wavelet import wavelet_dwt
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as lda
 
 
@@ -51,16 +54,18 @@ resampling = {
 temporal = {
     'H': (chebyshevII, {}),
     'C': (bandpass_conv, {}),
-    'E': (EMD, {}),
+    'E': (EMD, {}), # EMD com problema
+    'W': (wavelet_dwt, {}),
     'F': (filterbank, {'kind_bp': 'chebyshevII'}),
     'V': (filterbank_conv, {}),
+    'S': (stft_transform, {}),
     'N': None,
 }
 
 spatial = {
     'C': (csp, {}),
     'N': None,
-    'E': None,
+    'E': (ea, {}), #EA com proplema com todos por conta de um source
 }
 
 classifier = {
@@ -123,6 +128,16 @@ def build_pipeline():
     if temporal[t] is not None:
         function, params = temporal[t]
 
+        params = params.copy()
+
+        # STFT: utiliza a frequência de amostragem atual
+        # STFT: ajusta a frequência de amostragem e a resolução temporal
+        if t == 'S':
+            params['nperseg'] = 16
+            params['noverlap'] = 8
+            if r != 'N':
+                 params['sfreq'] = 128.0
+
         key = 'tf2' if r != 'N' else 'tf'
         pre_folding[key] = (function, params)
 
@@ -134,6 +149,8 @@ def build_pipeline():
     # Extração, Seleção de Features e Classificador
     if cl == 'L':
         pos_folding['fe'] = (logpower, {'flating': True})
+        if t in ['E','F','V']:
+            pos_folding['fs'] = (MIBIF(8, clf=lda()), {})
         pos_folding['clf'] = (lda(), {})
 
     elif cl == 'E':
@@ -171,7 +188,8 @@ datasets = {
 
     'cbcic': {
         'function': cbcic,
-        'path': None,
+        'path': 'C:/Users/Hychiro/Documents/Ufjf/bci/'
+                    'testes no codigo do bciflow/Data/cbcic',
         'max_subjects': 10,
         'start_range': (0, 3.0),
         'test_range': (-2, 3.0),
@@ -229,7 +247,7 @@ for dataset_name, info in datasets.items():
     path = info['path']
     max_subjects = info['max_subjects']
 
-    for window_config_name in ['fixed', 'sliding']:
+    for window_config_name in ['fixed']:#, 'sliding']:
 
         print(
             f"\nConfiguracao de janela: {window_config_name}",

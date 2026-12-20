@@ -12,9 +12,9 @@ import scikit_posthocs as sp
 # ============================================================
 
 DATASETS = {
-    # '2a': 9,
+    '2a': 9,
     '2b': 9,
-    # 'cbcic': 10,
+    'cbcic': 10,
 }
 
 RESULTS_DIR = Path('results')
@@ -39,26 +39,25 @@ ALPHA = 0.05
 
 METHODS = [
 
-    # # Reamostragem C
-    # 'CCNE', 'CENE', 'CFNE', 'CHNE',
-    # 'CNNE', 'CSNE', 'CVNE', 'CWNE',
+    # Reamostragem C
+    'CCNE', 'CENE', 'CFNE', 'CHNE',
+    'CNNE', 'CSNE', 'CVNE', 'CWNE',
 
-    # # Reamostragem F
-    # 'FCNE', 'FENE', 'FFNE', 'FHNE',
-    # 'FNNE', 'FSNE', 'FVNE', 'FWNE',
+    # Reamostragem F
+    'FCNE', 'FENE', 'FFNE', 'FHNE',
+    'FNNE', 'FSNE', 'FVNE', 'FWNE',
 
     # Sem reamostragem: grupo 1
-    'NCCL', 'NCNL',
-    # 'NCCL', 'NCEL', 'NCNE', 'NCNL',
-    # 'NECL', 'NEEL', 'NENE', 'NENL',
-    # 'NFCL', 'NFEL', 'NFNE', 'NFNL',
-    # 'NHCL', 'NHEL', 'NHNE', 'NHNL',
+    'NCCL', 'NCEL', 'NCNE', 'NCNL',
+    'NECL', 'NEEL', 'NENE', 'NENL',
+    'NFCL', 'NFEL', 'NFNE', 'NFNL',
+    'NHCL', 'NHEL', 'NHNE', 'NHNL',
 
-    # # Sem reamostragem: grupo 2
-    # 'NNCL', 'NNEL', 'NNNE', 'NNNL',
-    # 'NSCL', 'NSEL', 'NSNE', 'NSNL',
-    # 'NVCL', 'NVEL', 'NVNE', 'NVNL',
-    # 'NWCL', 'NWEL', 'NWNE', 'NWNL',
+    # Sem reamostragem: grupo 2
+    'NNCL', 'NNEL', 'NNNE', 'NNNL',
+    'NSCL', 'NSEL', 'NSNE', 'NSNL',
+    'NVCL', 'NVEL', 'NVNE', 'NVNL',
+    'NWCL', 'NWEL', 'NWNE', 'NWNL',
 ]
 
 
@@ -230,36 +229,117 @@ def calculate_confidence_interval(values):
 # 7. ESTATISTICAS DESCRITIVAS E INTERVALOS
 # ============================================================
 
-def calculate_descriptive_statistics(df):
+def load_kappa_values(dataset_name, method):
+
+    kappa_file = (
+        RESULTS_DIR
+        / 'tables_and_graphs'
+        / f'{dataset_name}_{method}_fixed_kappa.csv'
+    )
+
+    if not kappa_file.exists():
+        raise FileNotFoundError(
+            f'Arquivo de Kappa nao encontrado: {kappa_file}'
+        )
+
+    kappa_df = pd.read_csv(kappa_file)
+
+    # Prioriza uma coluna explicitamente chamada "kappa".
+    kappa_columns = [
+        column for column in kappa_df.columns
+        if column.strip().lower() == 'kappa'
+    ]
+
+    if len(kappa_columns) == 1:
+        kappa_values = pd.to_numeric(
+            kappa_df[kappa_columns[0]],
+            errors='coerce'
+        ).dropna().to_numpy(dtype=float)
+
+    else:
+        # Se o arquivo tiver apenas uma coluna numerica,
+        # utiliza essa coluna como os valores de Kappa.
+        numeric_df = kappa_df.apply(
+            pd.to_numeric,
+            errors='coerce'
+        )
+
+        numeric_columns = [
+            column for column in numeric_df.columns
+            if numeric_df[column].notna().any()
+        ]
+
+        if len(numeric_columns) != 1:
+            raise ValueError(
+                f'Nao foi possivel identificar a coluna de Kappa em '
+                f'{kappa_file}. Colunas encontradas: '
+                f'{list(kappa_df.columns)}'
+            )
+
+        kappa_values = (
+            numeric_df[numeric_columns[0]]
+            .dropna()
+            .to_numpy(dtype=float)
+        )
+
+    if len(kappa_values) < 2:
+        raise ValueError(
+            f'O arquivo {kappa_file} precisa conter pelo menos '
+            f'dois valores validos de Kappa para calcular o IC.'
+        )
+
+    if not np.all(np.isfinite(kappa_values)):
+        raise ValueError(
+            f'Valores invalidos de Kappa em {kappa_file}'
+        )
+
+    return kappa_values
+
+
+def calculate_descriptive_statistics(df, dataset_name):
 
     results = []
 
     for method in METHODS:
 
-        values = df.loc[
+        # Estatisticas das probabilidades permanecem inalteradas.
+        probability_values = df.loc[
             df['method'] == method,
             'probability'
         ].to_numpy()
 
+        # O IC de 95% agora e calculado usando os Kappas
+        # armazenados nos arquivos *_fixed_kappa.csv.
+        kappa_values = load_kappa_values(
+            dataset_name,
+            method
+        )
+
         ci_lower, ci_upper = calculate_confidence_interval(
-            values
+            kappa_values
         )
 
         results.append({
 
             'method': method,
 
-            'n': len(values),
+            'n_probability': len(probability_values),
 
-            'mean': np.mean(values),
+            'mean_probability': np.mean(probability_values),
 
-            'median': np.median(values),
+            'median_probability': np.median(probability_values),
 
-            'std': np.std(values, ddof=1),
+            'std_probability': np.std(probability_values, ddof=1),
 
-            'ci_95_lower': ci_lower,
+            'n_kappa': len(kappa_values),
 
-            'ci_95_upper': ci_upper,
+            'mean_kappa': np.mean(kappa_values),
+
+            'std_kappa': np.std(kappa_values, ddof=1),
+
+            'ci_95_lower_kappa': ci_lower,
+
+            'ci_95_upper_kappa': ci_upper,
 
         })
 
@@ -382,7 +462,8 @@ for dataset_name, n_subjects in DATASETS.items():
     # --------------------------------------------------------
 
     descriptive = calculate_descriptive_statistics(
-        df
+        df,
+        dataset_name
     )
 
     descriptive.insert(
